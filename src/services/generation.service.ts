@@ -5,10 +5,11 @@ const openai = new OpenAI({
   apiKey: config.openai.apiKey,
 });
 
-function buildPrompt(query: string, context?: string): string {
-  return `You are a helpful and precise assistant. Use the following context to answer the user's question accurately. If the context does not contain enough information to answer, state that clearly.
+const SYSTEM_PROMPT =
+  "You are a helpful and precise assistant. Use the following context to answer the user's question accurately. If the context does not contain enough information to answer, state that clearly.";
 
-Context:
+function buildUserPrompt(query: string, context?: string): string {
+  return `Context:
 ${context?.trim() || 'No relevant context found.'}
 
 Question:
@@ -23,7 +24,10 @@ export async function generateAnswer(query: string, context?: string): Promise<s
   try {
     const res = await openai.chat.completions.create({
       model: config.openai.chatModel,
-      messages: [{ role: 'user', content: buildPrompt(query, context) }],
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: buildUserPrompt(query, context) },
+      ],
       temperature: 0.2,
     });
     return res.choices[0]?.message?.content?.trim() || 'No answer generated.';
@@ -47,7 +51,10 @@ export async function* generateAnswerStream(
     const stream = await openai.chat.completions.create(
       {
         model: config.openai.chatModel,
-        messages: [{ role: 'user', content: buildPrompt(query, context) }],
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: buildUserPrompt(query, context) },
+        ],
         temperature: 0.2,
         stream: true,
       },
