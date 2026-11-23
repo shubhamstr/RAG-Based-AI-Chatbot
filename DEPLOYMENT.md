@@ -117,6 +117,7 @@ In GitHub (**Settings > Secrets and variables > Actions**):
 | `EC2_USERNAME` | **Yes** | SSH Username (e.g., `ubuntu` or `ec2-user`) |
 | `EC2_SSH_KEY` | **Yes** | Private SSH Key contents (`.pem`) |
 | `OPENAI_API_KEY` | **Yes** | OpenAI API Key (`sk-...`) |
+| `AUTH_PASSWORD` | **Yes** | Access password for the chatbot lock screen |
 
 ### Repository Variables (`vars.*`) (Optional / Configurable)
 | Variable Name | Default if Omitted | Description |
@@ -142,8 +143,8 @@ aws ecr create-repository \
 ### 2. Configure EC2 Security Group
 Open these inbound ports on your EC2 instance security group:
 - **Port 22 (SSH)**: Accessible from your IP or GitHub runner.
-- **Port 6001 (Node.js App)**: Accessible from `0.0.0.0/0` (Web UI).
-- **Port 6002 (Qdrant Dashboard & REST API)**: Accessible from your IP or `0.0.0.0/0`.
+- **Port 6001 (Node.js App)**: Accessible from `0.0.0.0/0` (Web UI, protected by HTTP Basic Auth).
+- **Port 6002 (Qdrant REST API)**: **Recommended: Keep closed to `0.0.0.0/0`** or restrict strictly to your personal IP. Inside EC2, the server accesses Qdrant directly via Docker's internal `rag-network` (`http://qdrant-vector-db:6333`).
 
 ### 3. Setup Docker on EC2
 Connect to EC2:

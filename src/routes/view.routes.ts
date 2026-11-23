@@ -14,5 +14,16 @@ router.get('/chat', (req: Request, res: Response) => {
   res.sendFile(path.join(config.publicDir, 'chat.html'));
 });
 
+// Password login page route
+router.get('/login', (req: Request, res: Response) => {
+  res.sendFile(path.join(config.publicDir, 'login.html'));
+});
+
+// Logout route
+router.get('/logout', (req: Request, res: Response) => {
+  res.setHeader('Set-Cookie', 'rag_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+  res.redirect('/login');
+});
+
 export default router;
 

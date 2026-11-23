@@ -31,6 +31,8 @@ jobs:
           echo "PORT=6001" > .env
           echo "NODE_ENV=production" >> .env
           echo "UPLOAD_DIR=uploads" >> .env
+          echo "AUTH_ENABLED=true" >> .env
+          echo "AUTH_PASSWORD=${{ secrets.AUTH_PASSWORD }}" >> .env
           echo "OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}" >> .env
           echo "OPENAI_CHAT_MODEL=${{ vars.OPENAI_CHAT_MODEL || 'gpt-4o-mini' }}" >> .env
           echo "OPENAI_EMBEDDING_MODEL=${{ vars.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small' }}" >> .env
@@ -78,11 +80,12 @@ jobs:
           OPENAI_EMBEDDING_MODEL: ${{ vars.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small' }}
           QDRANT_COLLECTION_NAME: ${{ vars.QDRANT_COLLECTION_NAME || 'rag_documents' }}
           QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY || '' }}
+          AUTH_PASSWORD: ${{ secrets.AUTH_PASSWORD }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: ECR_PASSWORD,REGISTRY,IMAGE_NAME,OPENAI_API_KEY,OPENAI_CHAT_MODEL,OPENAI_EMBEDDING_MODEL,QDRANT_COLLECTION_NAME,QDRANT_API_KEY
+          envs: ECR_PASSWORD,REGISTRY,IMAGE_NAME,OPENAI_API_KEY,OPENAI_CHAT_MODEL,OPENAI_EMBEDDING_MODEL,QDRANT_COLLECTION_NAME,QDRANT_API_KEY,AUTH_PASSWORD
           script: |
             # Ensure shared docker network exists
             docker network create rag-network || true
@@ -121,6 +124,8 @@ jobs:
               -e QDRANT_COLLECTION_NAME="$QDRANT_COLLECTION_NAME" \
               -e QDRANT_API_KEY="$QDRANT_API_KEY" \
               -e UPLOAD_DIR="/app/uploads" \
+              -e AUTH_ENABLED=true \
+              -e AUTH_PASSWORD="$AUTH_PASSWORD" \
               $REGISTRY/$IMAGE_NAME:latest
 
             # Verify container status

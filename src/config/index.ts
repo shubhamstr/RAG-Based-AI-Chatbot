@@ -7,6 +7,10 @@ export const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   uploadDir: path.resolve(process.cwd(), process.env.UPLOAD_DIR || 'uploads'),
   publicDir: path.resolve(process.cwd(), 'public'),
+  auth: {
+    enabled: process.env.AUTH_ENABLED !== 'false' && Boolean(process.env.AUTH_PASSWORD),
+    password: process.env.AUTH_PASSWORD || '',
+  },
   openai: {
     apiKey: process.env.OPENAI_API_KEY || '',
     chatModel: process.env.OPENAI_CHAT_MODEL || 'gpt-4o-mini',

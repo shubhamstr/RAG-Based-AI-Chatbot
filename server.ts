@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { config } from './src/config';
 import routes from './src/routes';
+import { authGuard } from './src/middleware/auth.middleware';
 
 const app = express();
 
@@ -9,6 +10,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Authentication guard (protects static assets, uploads, and APIs)
+app.use(authGuard);
 
 // Static files
 app.use(express.static(config.publicDir));

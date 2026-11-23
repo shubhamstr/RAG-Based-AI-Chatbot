@@ -2,6 +2,7 @@ import { Router } from 'express';
 import uploadRoutes from './upload.routes';
 import chatRoutes from './chat.routes';
 import viewRoutes from './view.routes';
+import authRoutes from './auth.routes';
 
 const router = Router();
 
@@ -14,6 +15,7 @@ router.get('/api/health', (req, res) => {
   });
 });
 
+router.use('/api/auth', authRoutes);
 router.use('/api', uploadRoutes);
 router.use('/api', chatRoutes);
 router.use('/', viewRoutes);
