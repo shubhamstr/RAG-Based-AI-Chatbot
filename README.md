@@ -92,15 +92,16 @@ flowchart TD
 - **RAG & Vector Framework**: 
   - `@langchain/core` & `@langchain/openai`
   - `@langchain/qdrant` & `@qdrant/js-client-rest`
+  - `@langchain/pinecone` & `@pinecone-database/pinecone`
   - `@langchain/textsplitters`
 - **LLM Provider**: [OpenAI API](https://platform.openai.com/) (`openai` SDK v7+)
 - **Document Processing**: `pdf-parse`, `multer`
 - **Utilities**: `dotenv`, `cors`, `tsx` (TypeScript execution and hot reload)
 
 ### Database
-- **Vector Engine**: [Qdrant](https://qdrant.tech/) (`qdrant/qdrant:latest` running via Docker Compose)
-  - REST API & Web Dashboard: Port `6002` (mapped from `6333`)
-  - gRPC API: Port `6003` (mapped from `6334`)
+- **Vector Engine** (configurable via `VECTOR_DB_PROVIDER`):
+  - **Qdrant** ([qdrant.tech](https://qdrant.tech/)): Self-hosted (`qdrant/qdrant:latest` via Docker Compose), REST API on port `6002`, gRPC on `6003`
+  - **Pinecone** ([pinecone.io](https://www.pinecone.io/)): Managed serverless vector DB (supports Pinecone free Starter plan on AWS `us-east-1`, auto-creates index on first ingest)
 
 ### Frontend
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
@@ -322,6 +323,12 @@ docker --version
 | `QDRANT_PORT` | Host port mapped to Qdrant REST service | `6002` |
 | `QDRANT_COLLECTION_NAME`| Name of the vector collection in Qdrant | `rag_documents` |
 | `QDRANT_API_KEY` | Optional API key for protected Qdrant instances | *(empty / none)* |
+| `VECTOR_DB_PROVIDER` | Active vector DB backend (`qdrant` or `pinecone`) | Auto (`pinecone` if `PINECONE_API_KEY` is set, else `qdrant`) |
+| `PINECONE_API_KEY` | Pinecone API key (required when using Pinecone) | *(empty / none)* |
+| `PINECONE_INDEX_NAME` | Pinecone serverless index name (lowercase + hyphens) | `rag-documents` |
+| `PINECONE_CLOUD` | Pinecone serverless cloud provider | `aws` |
+| `PINECONE_REGION` | Pinecone serverless region (free tier uses `us-east-1`) | `us-east-1` |
+| `PINECONE_NAMESPACE` | Optional Pinecone namespace for isolation | *(default namespace)* |
 
 ---
 

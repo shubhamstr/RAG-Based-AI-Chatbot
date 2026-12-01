@@ -51,10 +51,12 @@ router.post('/upload', upload.single('pdfs'), async (req: Request, res: Response
       embeddingsInfo: { totalEmbeddings: ingestResult.totalEmbeddings },
     };
 
+    const providerLabel = ingestResult.vectorDb === 'pinecone' ? 'Pinecone' : 'Qdrant';
+
     return res.json({
       success: true,
       message: `PDF ingested: ${ingestResult.totalChunks} chunks${
-        ingestResult.storedInQdrant ? ', indexed in Qdrant.' : '.'
+        ingestResult.storedInVectorDb ? `, indexed in ${providerLabel}.` : '.'
       }`,
       file: fileInfo,
       files: [fileInfo],

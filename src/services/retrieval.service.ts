@@ -1,7 +1,5 @@
-import { OpenAIEmbeddings } from '@langchain/openai';
-import { QdrantVectorStore } from '@langchain/qdrant';
-import { QdrantClient } from '@qdrant/js-client-rest';
 import { config } from '../config';
+import { getVectorStore } from './vectorStore.service';
 
 export interface RetrievedChunk {
   content: string;
@@ -20,7 +18,7 @@ export interface RetrievalResult {
  * Retrieval Pipeline:
  * 1. Takes user query
  * 2. Converts query to embeddings
- * 3. Performs Qdrant similarity search to retrieve top K chunks
+ * 3. Performs similarity search in the configured Vector DB (Qdrant or Pinecone)
  * 4. Formats and generates context for sending to LLM
  */
 export async function retrievalPipeline(
@@ -32,25 +30,13 @@ export async function retrievalPipeline(
     return { query, chunks: [], context: '' };
   }
 
+  const provider = config.vectorDb.provider;
+
   try {
-    // 1. Initialize OpenAI Embeddings & Qdrant vector store
-    const embeddings = new OpenAIEmbeddings({
-      model: config.openai.embeddingModel,
-      apiKey: config.openai.apiKey,
-    });
+    // 1. Initialize configured vector store (Qdrant or Pinecone)
+    const { vectorStore } = await getVectorStore({ ensureExists: false, provider });
 
-    const client = new QdrantClient({
-      url: config.qdrant.url,
-      apiKey: config.qdrant.apiKey,
-      checkCompatibility: false,
-    });
-
-    const vectorStore = new QdrantVectorStore(embeddings, {
-      client,
-      collectionName: config.qdrant.collectionName,
-    });
-
-    // 2. Similarity search in Qdrant (query is converted to embeddings and matched against vector store)
+    // 2. Similarity search (query is converted to embeddings and matched against vector store)
     const searchResults = await vectorStore.similaritySearchWithScore(query, topK);
 
     // 3. Extract top K chunks
@@ -72,7 +58,7 @@ export async function retrievalPipeline(
       context,
     };
   } catch (err: any) {
-    console.warn(`[Retrieval] Failed to retrieve chunks from Qdrant: ${err.message}`);
+    console.warn(`[Retrieval] Failed to retrieve chunks from ${provider}: ${err.message}`);
     return { query, chunks: [], context: '' };
   }
 }
