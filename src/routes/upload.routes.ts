@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import fs from 'fs';
+import path from 'path';
 import { config } from '../config';
 import { ingestPipeline } from '../services/ingest.service';
 
@@ -32,6 +33,20 @@ const upload = multer({
   },
 });
 
+// Remove older PDFs so only the newly uploaded PDF remains in uploads/
+async function removePreviousUploads(keepFileName: string): Promise<void> {
+  try {
+    const entries = await fs.promises.readdir(config.uploadDir);
+    await Promise.all(
+      entries
+        .filter((name) => name !== keepFileName && name.toLowerCase().endsWith('.pdf'))
+        .map((name) => fs.promises.unlink(path.join(config.uploadDir, name)).catch(() => {}))
+    );
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
 // Upload route: executes the RAG ingestion pipeline
 router.post('/upload', upload.single('pdfs'), async (req: Request, res: Response) => {
   try {
@@ -39,8 +54,9 @@ router.post('/upload', upload.single('pdfs'), async (req: Request, res: Response
       return res.status(400).json({ success: false, error: 'Please select a PDF file.' });
     }
 
-    // Call RAG Ingestion Pipeline
+    // Call RAG Ingestion Pipeline (clears previous vectors before indexing new PDF)
     const ingestResult = await ingestPipeline(req.file);
+    await removePreviousUploads(req.file.filename);
 
     const fileInfo = {
       fileName: req.file.filename,

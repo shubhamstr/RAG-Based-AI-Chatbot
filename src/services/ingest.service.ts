@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import { config, VectorDbProvider } from '../config';
-import { getVectorStore } from './vectorStore.service';
+import { clearVectorStore, getVectorStore } from './vectorStore.service';
 
 export interface IngestResult {
   totalChunks: number;
@@ -37,9 +37,15 @@ export async function ingestPipeline(file: Express.Multer.File): Promise<IngestR
     [{ source: file.originalname, fileName: file.filename }]
   );
 
-  // Step 3 & 4: Generate embeddings & store in configured Vector DB
+  // Step 3 & 4: Clear previous vectors, then generate embeddings & store in configured Vector DB
   const provider = config.vectorDb.provider;
   let storedInVectorDb = false;
+
+  try {
+    await clearVectorStore({ provider });
+  } catch (err: any) {
+    console.warn(`[${provider}] Warning: Could not clear previous vectors (${err.message})`);
+  }
 
   if (!config.openai.apiKey) {
     console.warn('[OpenAI] OPENAI_API_KEY not configured. Skipping embeddings.');

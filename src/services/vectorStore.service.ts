@@ -89,15 +89,26 @@ async function ensurePineconeIndex(
   readyPineconeIndexes.add(indexName);
 }
 
-async function createQdrantStore(
-  embeddings: OpenAIEmbeddings,
-  ensureExists: boolean
-): Promise<VectorStore> {
-  const client = new QdrantClient({
+function createQdrantClient(): QdrantClient {
+  return new QdrantClient({
     url: config.qdrant.url,
     apiKey: config.qdrant.apiKey,
     checkCompatibility: false,
   });
+}
+
+function createPineconeClient(): Pinecone {
+  if (!config.pinecone.apiKey) {
+    throw new Error('PINECONE_API_KEY is not configured.');
+  }
+  return new Pinecone({ apiKey: config.pinecone.apiKey });
+}
+
+async function createQdrantStore(
+  embeddings: OpenAIEmbeddings,
+  ensureExists: boolean
+): Promise<VectorStore> {
+  const client = createQdrantClient();
 
   const vectorStore = new QdrantVectorStore(embeddings, {
     client,
@@ -115,11 +126,7 @@ async function createPineconeStore(
   embeddings: OpenAIEmbeddings,
   ensureExists: boolean
 ): Promise<VectorStore> {
-  if (!config.pinecone.apiKey) {
-    throw new Error('PINECONE_API_KEY is not configured.');
-  }
-
-  const client = new Pinecone({ apiKey: config.pinecone.apiKey });
+  const client = createPineconeClient();
   const indexName = config.pinecone.indexName;
 
   if (ensureExists) {
@@ -132,6 +139,45 @@ async function createPineconeStore(
     namespace: config.pinecone.namespace,
   });
 }
+
+async function clearQdrantStore(): Promise<void> {
+  const client = createQdrantClient();
+  const { collections } = await client.getCollections();
+  const exists = collections.some((c) => c.name === config.qdrant.collectionName);
+  if (!exists) return;
+
+  await client.delete(config.qdrant.collectionName, {
+    wait: true,
+    filter: {},
+  });
+}
+
+async function clearPineconeStore(): Promise<void> {
+  const client = createPineconeClient();
+  const indexName = config.pinecone.indexName;
+  const existing = await client.listIndexes();
+  const exists = existing.indexes?.some((idx) => idx.name === indexName) ?? false;
+  if (!exists) return;
+
+  const pineconeIndex = client.index(indexName);
+  const target = config.pinecone.namespace
+    ? pineconeIndex.namespace(config.pinecone.namespace)
+    : pineconeIndex;
+
+  try {
+    await target.deleteAll();
+  } catch (err: any) {
+    // Ignore 404 when the target namespace does not exist yet
+    if (err?.status !== 404 && !String(err?.message || '').includes('404')) {
+      throw err;
+    }
+  }
+}
+
+const VECTOR_STORE_CLEARERS: Record<VectorDbProvider, () => Promise<void>> = {
+  qdrant: clearQdrantStore,
+  pinecone: clearPineconeStore,
+};
 
 const VECTOR_STORE_FACTORIES: Record<
   VectorDbProvider,
@@ -153,4 +199,14 @@ export async function getVectorStore(
   const vectorStore = await VECTOR_STORE_FACTORIES[provider](embeddings, ensureExists);
 
   return { provider, vectorStore };
+}
+
+/**
+ * Remove all existing vectors from the configured vector store (Qdrant or Pinecone).
+ */
+export async function clearVectorStore(
+  options: Pick<VectorStoreOptions, 'provider'> = {}
+): Promise<void> {
+  const provider = options.provider ?? config.vectorDb.provider;
+  await VECTOR_STORE_CLEARERS[provider]();
 }
